@@ -24,6 +24,24 @@ jobs:
         with:
           ref: pocket-edition
 
+      - name: Checkout Full web interface
+        uses: actions/checkout@v4
+        with:
+          repository: ahmadsolid62/UFI-TOOLS
+          ref: http-server-version
+          path: full-source
+          persist-credentials: false
+
+      - name: Bundle Full web interface into mobile app
+        run: |
+          test -s full-source/app/frontEnd/public/index.html
+          mkdir -p app/src/main/assets
+          cp -a full-source/app/frontEnd/public/. app/src/main/assets/
+          test -s app/src/main/assets/index.html
+          test -s app/src/main/assets/script/main.js
+          test -s app/src/main/assets/style/style.css
+          echo "Full web interface successfully bundled."
+
       - name: Set up Java 17
         uses: actions/setup-java@v4
         with:
@@ -43,10 +61,19 @@ jobs:
           chmod +x ./gradlew
           ./gradlew --no-daemon clean :app:assembleDebug
 
-      - name: Upload Pocket Edition APK
+      - name: Verify APK contains Full web interface
+        run: |
+          APK="$(find app/build/outputs/apk/debug -name '*.apk' -print -quit)"
+          test -n "$APK"
+          unzip -l "$APK" | grep -q 'assets/index.html'
+          unzip -l "$APK" | grep -q 'assets/script/main.js'
+          unzip -l "$APK" | grep -q 'assets/style/style.css'
+          echo "Verified Full UI inside: $APK"
+
+      - name: Upload corrected mobile APK
         uses: actions/upload-artifact@v4
         with:
-          name: UFI-TOOLS-Pocket-Edition-debug
+          name: UFI-TOOLS-Mobile-Full-UI-debug
           path: app/build/outputs/apk/debug/*.apk
           if-no-files-found: error
-          retention-days: 14
+          retention-days: 30
