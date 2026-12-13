@@ -31,5 +31,20 @@ jobs:
       - name: Grant execute permission for gradlew
         run: chmod +x ./gradlew
 
-      - name: Build with tag version
+      - name: Build Full APK
         run: ./gradlew assembleDebug
+
+      - name: Verify APK contains Full web entry point
+        run: |
+          APK="$(find app/build/outputs/apk/debug -name '*.apk' -print -quit)"
+          test -n "$APK"
+          unzip -l "$APK" | grep -q 'assets/index.html'
+          echo "Verified Full APK: $APK"
+
+      - name: Upload Full APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: UFI-TOOLS-Full-Persian-debug
+          path: app/build/outputs/apk/debug/*.apk
+          if-no-files-found: error
+          retention-days: 30
