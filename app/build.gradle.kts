@@ -9,34 +9,36 @@ plugins {
     kotlin("plugin.serialization")
 }
 
-// 注册执行 npm 命令的任务
+// Build the complete Full web UI and copy it into Android's packaged assets.
 val npmBuild by tasks.registering(Exec::class) {
     workingDir = file("frontEnd")
-    doFirst {
-        println("✅ 当前 workingDir: $workingDir")
-        println("✅ 系统平台: ${System.getProperty("os.name")}")
-        println("✅ 环境变量 PATH:")
-        println(System.getenv("PATH"))
-    }
     commandLine = if (System.getProperty("os.name").startsWith("Windows")) {
         listOf("cmd", "/c", "npm", "run", "build")
     } else {
         listOf("sh", "-c", "npm run build")
     }
     group = "build"
-    description = "Build frontend assets using npm"
+    description = "Build UFI-TOOLS Full frontend assets"
 
     doFirst {
-        println("[Gradle] 开始执行 npm run build")
+        println("[UFI-TOOLS] Building Full frontend assets from app/frontEnd/public")
     }
     doLast {
-        println("[Gradle] npm run build 完成")
+        val requiredIndex = file("src/main/assets/index.html")
+        if (!requiredIndex.isFile || requiredIndex.length() == 0L) {
+            throw GradleException(
+                "UFI-TOOLS Full frontend was not packaged: " +
+                    "src/main/assets/index.html is missing or empty. " +
+                    "Check app/frontEnd/build.js and app/frontEnd/public/index.html."
+            )
+        }
+        println("[UFI-TOOLS] Verified packaged entry point: ${requiredIndex.absolutePath}")
     }
 }
 
-// 让打包任务依赖这个 npm 构建
+// Ensure frontend generation finishes before Android packages its assets.
 tasks.configureEach {
-    if (name.startsWith("assemble") || name.startsWith("install") || name == "build") {
+    if (name.startsWith("assemble") || name.startsWith("install") || name == "build" || name == "preBuild") {
         dependsOn(npmBuild)
     }
 }
@@ -55,7 +57,6 @@ android {
         applicationId = "com.minikano.f50_sms"
         minSdk = 26
         targetSdk = 33
-        // 动态生成 versionCode 为 yyyyMMdd 格式
         versionCode = SimpleDateFormat("yyyyMMdd").format(Date()).toInt()
         versionName = "4.1.6"
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
@@ -104,30 +105,21 @@ android {
         if (variant.buildType.name == "release") {
             variant.outputs.all {
                 val output = this as BaseVariantOutputImpl
-
                 val appName = "UFI-TOOLS_WEB"
                 val versionName = variant.versionName ?: variant.versionCode
                 val versionCode = variant.versionCode
                 val date = SimpleDateFormat("HHmm").format(Date())
-
-                val newName = "${appName}_V${versionName}_${versionCode}_${date}.apk"
-
-                output.outputFileName = newName
+                output.outputFileName = "${appName}_V${versionName}_${versionCode}_${date}.apk"
             }
         }
     }
 }
 
 dependencies {
-
-    // Ktor 核心与 CIO 引擎
     implementation(libs.ktor.server.core)
     implementation(libs.ktor.server.cio)
-
-    // 常用功能插件
     implementation(libs.ktor.server.default.headers)
     implementation(libs.kotlinx.serialization.json)
-
     implementation(libs.android.mail)
     implementation(libs.android.activation)
     implementation(libs.jcifs.ng) {
@@ -149,7 +141,6 @@ dependencies {
     androidTestImplementation(libs.androidx.junit)
     androidTestImplementation(libs.androidx.espresso.core)
     androidTestImplementation(platform(libs.androidx.compose.bom))
-    androidTestImplementation(libs.androidx.ui.test.junit4)
     debugImplementation(libs.androidx.ui.tooling)
     debugImplementation(libs.androidx.ui.test.manifest)
     debugImplementation(libs.firebase.crashlytics.buildtools)
