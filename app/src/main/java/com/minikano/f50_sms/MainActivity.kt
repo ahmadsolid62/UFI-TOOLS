@@ -64,31 +64,24 @@ class MainActivity : ComponentActivity() {
 
         webView.addJavascriptInterface(JSInterface(this), "KANO_INTERFACE_API")
         showLoadingDialog()
-        // 异步处理 IP 获取
+        // Use the gateway of the Wi-Fi network the phone is actually connected to.
+        // Do not replace it with ufi.ztedevice.com: that hostname may resolve to a
+        // public/service address and send the API proxy away from the local modem.
         Thread {
-            var gatewayIp = IPManager.getWifiGatewayIp(this)
-            val ipAddr = resolveDomainToIpSync("ufi.ztedevice.com")
-
-            if (gatewayIp != null && ipAddr != null) {
-                if (ipAddr != gatewayIp) {
-                    gatewayIp = ipAddr
-                }
-
-                // 回到主线程更新 UI
-                runOnUiThread {
+            val gatewayIp = IPManager.getWifiGatewayIp(this)
+            runOnUiThread {
+                if (gatewayIp != null && isValidIPv4(gatewayIp)) {
                     Toast.makeText(this, "当前网关地址：$gatewayIp", Toast.LENGTH_SHORT).show()
                     start(gatewayIp)
-                }
-            } else {
-                runOnUiThread {
+                } else {
                     showAddressInputDialog(this) { inputAddress ->
                         if (isValidIPv4(inputAddress)) {
                             start(inputAddress)
                         } else {
-                            Toast.makeText(this, "输入必须是ip地址！", Toast.LENGTH_SHORT).show()
+                            Toast.makeText(this, "输入必须是有效的IP地址！", Toast.LENGTH_SHORT).show()
                         }
                     }
-                    Toast.makeText(this, "未获取到网关地址", Toast.LENGTH_SHORT).show()
+                    Toast.makeText(this, "未获取到 Wi-Fi 网关地址，请输入设备管理地址", Toast.LENGTH_LONG).show()
                 }
             }
         }.start()
