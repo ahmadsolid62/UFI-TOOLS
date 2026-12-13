@@ -28,6 +28,12 @@ android {
         }
     }
 
+    packaging {
+        resources {
+            excludes += "/META-INF/NOTICE.md"
+        }
+    }
+
     compileOptions {
         sourceCompatibility = JavaVersion.VERSION_11
         targetCompatibility = JavaVersion.VERSION_11
