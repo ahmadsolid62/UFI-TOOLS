@@ -10,7 +10,7 @@ class JSInterface(private val context: Context) {
 
     @JavascriptInterface
     fun setValue(value: String) {
-        Log.d("kano_ZTE_LOG", "JS 传来的值是：$value")
+        Log.d("kano_ZTE_LOG", "Value received from JavaScript: $value")
         this.value = value
     }
 
@@ -29,6 +29,6 @@ class JSInterface(private val context: Context) {
         val packageManager = context.packageManager
         val packageName = context.packageName
         val versionName = packageManager.getPackageInfo(packageName, 0).versionName
-        return versionName ?: "未知版本"
+        return versionName ?: "نسخه نامشخص"
     }
 }
