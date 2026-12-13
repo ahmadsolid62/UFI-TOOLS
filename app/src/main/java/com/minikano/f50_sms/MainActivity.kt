@@ -50,12 +50,12 @@ class MainActivity : ComponentActivity() {
                 val host = url.host ?: return false
 
                 return if (host.contains("github.com")) {
-                    // 手动跳转外部浏览器
+                    // Open GitHub links in the external browser.
                     val intent = Intent(Intent.ACTION_VIEW, url)
                     view?.context?.startActivity(intent)
                     true
                 } else {
-                    // 所有其他链接都在 WebView 内打开
+                    // Keep all other links inside the WebView.
                     view?.loadUrl(url.toString())
                     true
                 }
@@ -64,7 +64,7 @@ class MainActivity : ComponentActivity() {
 
         webView.addJavascriptInterface(JSInterface(this), "KANO_INTERFACE_API")
         showLoadingDialog()
-        // 异步处理 IP 获取
+        // Resolve the gateway IP asynchronously.
         Thread {
             var gatewayIp = IPManager.getWifiGatewayIp(this)
             val ipAddr = resolveDomainToIpSync("ufi.ztedevice.com")
@@ -74,9 +74,9 @@ class MainActivity : ComponentActivity() {
                     gatewayIp = ipAddr
                 }
 
-                // 回到主线程更新 UI
+                // Update the UI on the main thread.
                 runOnUiThread {
-                    Toast.makeText(this, "当前网关地址：$gatewayIp", Toast.LENGTH_SHORT).show()
+                    Toast.makeText(this, "نشانی دروازه فعلی: $gatewayIp", Toast.LENGTH_SHORT).show()
                     start(gatewayIp)
                 }
             } else {
@@ -85,10 +85,10 @@ class MainActivity : ComponentActivity() {
                         if (isValidIPv4(inputAddress)) {
                             start(inputAddress)
                         } else {
-                            Toast.makeText(this, "输入必须是ip地址！", Toast.LENGTH_SHORT).show()
+                            Toast.makeText(this, "لطفاً یک نشانی IP وارد کنید!", Toast.LENGTH_SHORT).show()
                         }
                     }
-                    Toast.makeText(this, "未获取到网关地址", Toast.LENGTH_SHORT).show()
+                    Toast.makeText(this, "نشانی دروازه پیدا نشد", Toast.LENGTH_SHORT).show()
                 }
             }
         }.start()
@@ -98,7 +98,7 @@ class MainActivity : ComponentActivity() {
 
     private fun showLoadingDialog() {
         val builder = AlertDialog.Builder(this)
-        builder.setCancelable(false) // 模态，不允许取消
+        builder.setCancelable(false)
 
         val progressBar = ProgressBar(this)
         val padding = 100
@@ -126,10 +126,10 @@ class MainActivity : ComponentActivity() {
     }
 
     private fun start(gatewayIp: String){
-        // 启动 Web 服务器
+        // Start the web server.
         startWebServer(gatewayIp)
         Handler(Looper.getMainLooper()).postDelayed({
-            // 加载本地 HTML 页面
+            // Load the local HTML page.
             webView.loadUrl("http://localhost:8090")
             dismissLoadingDialog()
         },500)
@@ -142,7 +142,7 @@ class MainActivity : ComponentActivity() {
 
     private fun showAddressInputDialog(context: Context, onAddressEntered: (String) -> Unit) {
         val editText = EditText(context).apply {
-            hint = "IP地址"
+            hint = "نشانی IP"
             inputType = InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_VARIATION_URI
             layoutParams = FrameLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT,
@@ -150,21 +150,21 @@ class MainActivity : ComponentActivity() {
             )
         }
 
-        // 包裹 EditText 并设置左右 padding
+        // Add horizontal padding around the input field.
         val container = FrameLayout(context).apply {
             setPadding(24, 0, 24, 0)
             addView(editText)
         }
 
         val dialog = AlertDialog.Builder(context)
-            .setTitle("输入IP地址")
+            .setTitle("وارد کردن نشانی IP")
             .setView(container)
-            .setPositiveButton("确定", null)  // 不设置点击事件，防止直接关闭
-            .setNegativeButton("退出") { _, _ ->
+            .setPositiveButton("تأیید", null)
+            .setNegativeButton("خروج") { _, _ ->
                 exitProcess(0)
             }
             .create().apply {
-                setCanceledOnTouchOutside(false)  // 禁止点击空白区域取消
+                setCanceledOnTouchOutside(false)
             }
 
         dialog.show()
@@ -173,20 +173,19 @@ class MainActivity : ComponentActivity() {
         positiveButton.setOnClickListener {
             val input = editText.text.toString().trim()
             if (!isValidIPv4(input)) {
-                // 输入的不是有效的 IP 地址
-                Toast.makeText(context, "输入必须是有效的IP地址！", Toast.LENGTH_SHORT).show()
+                Toast.makeText(context, "نشانی IP واردشده معتبر نیست!", Toast.LENGTH_SHORT).show()
             } else {
                 onAddressEntered(input)
-                dialog.dismiss()  // 关闭对话框
+                dialog.dismiss()
             }
         }
     }
 
     private fun startWebServer(gatewayIp:String) {
-        // 在子线程中启动 WebServer
+        // Start WebServer on a background thread.
         Thread {
             try {
-                val webServer = WebServer(applicationContext, 8090, gatewayIp)  // 使用端口 8090
+                val webServer = WebServer(applicationContext, 8090, gatewayIp)
                 webServer.start()
                 Log.d("WebServer", "Server started successfully")
             } catch (e: Exception) {
